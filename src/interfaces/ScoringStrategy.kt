@@ -1,7 +1,8 @@
 package interfaces
 
 import entity.Problem
+import request.ScoringContext
 
 interface ScoringStrategy {
-    fun scoreFor(problem: Problem): Int
+    fun scoreFor(context: ScoringContext): Int
 }

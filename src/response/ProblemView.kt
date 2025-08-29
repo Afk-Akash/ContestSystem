@@ -10,5 +10,5 @@ data class ProblemView(
     val tags: Set<String>,
     val difficulty: DifficultyLevel,
     val baseScore: Int,
-    val metrics: ProblemMetrics      // <-- extension data included in fetch list
+    val metrics: ProblemMetrics
 )

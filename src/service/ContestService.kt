@@ -4,56 +4,77 @@ import entity.LeaderInfo
 import entity.Problem
 import entity.SolvedQuestions
 import entity.User
+import enums.StrategyType
+import factory.ScoringStrategyFactory
 import interfaceImpl.DefaultScoringStrategy
 import interfaces.ProblemRepository
 import interfaces.ScoringStrategy
 import interfaces.SolveRepository
 import interfaces.UserRepository
+import request.ScoringContext
 import response.ProblemMetrics
 import java.time.LocalDateTime
 
 class ContestService(
-    private val users: UserRepository,
-    private val problems: ProblemRepository,
-    private val solves: SolveRepository,
-    private val scoring: ScoringStrategy = DefaultScoringStrategy(),
-    private val problemService: ProblemService
+    private val userRepository: UserRepository,
+    private val problemRepository: ProblemRepository,
+    private val solveRepository: SolveRepository,
+    private val strategyType: StrategyType = StrategyType.DEFAULT,
+    private val problemService: ProblemService,
+    private val scoringStrategyFactory: ScoringStrategyFactory
 ) {
-    fun solve(userId: String, problemId: String, timeTakenSeconds: Long) {
-        users.get(userId)
+    private val scoringStrategy: ScoringStrategy = scoringStrategyFactory.getStrategy(strategyType)
 
-        problems.get(problemId)
-        if (solves.hasSolved(userId, problemId)) throw RuntimeException("User $userId already solved problem $problemId")
+    fun solve(userId: String, problemId: String, timeTakenSeconds: Long) {
+        userRepository.get(userId)
+
+        problemRepository.get(problemId)
+        if (solveRepository.hasSolved(
+                userId,
+                problemId
+            )
+        ) throw RuntimeException("User $userId already solved problem $problemId")
         val now = LocalDateTime.now()
-        solves.add(SolvedQuestions(userId = userId,problemId = problemId, solvedAt = now, timeTakenSeconds = timeTakenSeconds))
+        solveRepository.add(
+            SolvedQuestions(
+                userId = userId,
+                problemId = problemId,
+                solvedAt = now,
+                timeTakenSeconds = timeTakenSeconds
+            )
+        )
     }
 
     fun fetchSolvedProblems(userId: String): List<Problem> {
-        users.get(userId)
-        val ids = solves.forUser(userId).map { it.problemId }.toSet()
-        return problems.listAll().filter { it.id in ids }
+        userRepository.get(userId)
+        val ids = solveRepository.forUser(userId).map { it.problemId }.toSet()
+        return problemRepository.listAll().filter { it.id in ids }
     }
 
     fun scoreOf(userId: String): Int {
-        users.get(userId)
-        return solves.forUser(userId).sumOf { scoring.scoreFor(problems.get(it.problemId)) }
+        userRepository.get(userId)
+        return solveRepository.forUser(userId).sumOf { solve ->
+            val problem = problemRepository.get(solve.problemId)
+            scoringStrategy.scoreFor(ScoringContext(problem, solve.timeTakenSeconds))
+        }
     }
 
+
     fun contestLeader(): LeaderInfo? {
-        val users = users.listAll()
+        val users = userRepository.listAll()
         if (users.isEmpty()) return null
         var maxi = 0
         var leaderUser: User = users[0]
 
         users.forEach { user ->
             val score = scoreOf(user.id)
-            if(score > maxi){
+            if (score > maxi) {
                 maxi = score
                 leaderUser = user
             }
 
         }
-        if(maxi == 0) return null
+        if (maxi == 0) return null
         return LeaderInfo(leaderUser, maxi)
     }
 

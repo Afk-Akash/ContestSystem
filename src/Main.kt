@@ -1,5 +1,7 @@
 import enums.DifficultyLevel
 import enums.SortBy
+import enums.StrategyType
+import factory.ScoringStrategyFactory
 import interfaceImpl.DefaultScoringStrategy
 import interfaceImpl.InMemoryProblemRepository
 import interfaceImpl.InMemorySolvedProblemRepositoryImpl
@@ -72,7 +74,15 @@ fun main() {
 
     val problemService = ProblemService(problemRepo, solveRepo)
     val userService = UserService(userRepo)
-    val contestService = ContestService(userRepo, problemRepo, solveRepo, DefaultScoringStrategy(), problemService)
+    val scoringStrategyFactory = ScoringStrategyFactory()
+    val contestService = ContestService(
+        userRepo,
+        problemRepo,
+        solveRepo,
+        StrategyType.DEFAULT,
+        problemService,
+        scoringStrategyFactory
+        )
 
     val u1 = userService.addUser("Alice", "CSE")
     val u2 = userService.addUser("Bob", "ECE")
@@ -175,9 +185,9 @@ fun main() {
                     pickFromList("Problems:", problemList.map { "${it.name} [${it.difficulty}] id=${it.id}" }) ?: continue
                 val problem = problemService.get(problemList[pi].id)
 
-                val secs = readLong("Time taken in seconds: ")
-                contestService.solve(user.id, problem.id, secs)
-                println("Recorded: ${user.name} solved ${problem.name} in ${secs}s.")
+                val timeTaken = readLong("Time taken in seconds: ")
+                contestService.solve(user.id, problem.id, timeTaken)
+                println("Recorded: ${user.name} solved ${problem.name} in ${timeTaken}s.")
             }
 
             5 -> {

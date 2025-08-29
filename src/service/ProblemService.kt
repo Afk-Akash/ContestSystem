@@ -27,7 +27,6 @@ class ProblemService(
         return p
     }
 
-    // Extension: fetch returns ProblemView including solver count & avg time
     fun fetchProblems(req: FetchProblemsRequest): List<ProblemView> {
         var list = repo.listAll()
 
@@ -60,7 +59,7 @@ class ProblemService(
     }
 
     fun averageSolveTimeForAProblem(problemId: String): ProblemMetrics {
-//        repo.get(problemId)
+        repo.get(problemId)
         val rec = solveRepo.forProblem(problemId)
         val avg = if (rec.isEmpty()) 0.0 else rec.map { it.timeTakenSeconds }.average()
         return ProblemMetrics(rec.size, avg)
